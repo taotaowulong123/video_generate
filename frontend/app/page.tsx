@@ -127,6 +127,7 @@ export default function HomePage() {
         if (response.ok) {
           const data = await response.json();
           setJob(data);
+          setRecentJobs((items) => [data, ...items.filter((item) => item.id !== data.id)].slice(0, 8));
         }
       } catch {
         setApiError("无法读取任务进度，请检查 FastAPI 服务。");
@@ -342,11 +343,11 @@ export default function HomePage() {
 
           {recentJobs.length > 0 ? (
             <div className="recent-list">
-              {recentJobs.slice(0, 3).map((item) => (
-                <div key={item.id} className="recent-item">
+              {recentJobs.slice(0, 5).map((item) => (
+                <button key={item.id} className="recent-item" type="button" onClick={() => setJob(item)}>
                   <span>{item.title}</span>
-                  <small>{item.status}</small>
-                </div>
+                  <small>{statusLabel(item.status)}</small>
+                </button>
               ))}
             </div>
           ) : null}
@@ -381,16 +382,20 @@ function Tool({ icon, label }: { icon: React.ReactNode; label: string }) {
 }
 
 function Status({ status }: { status: Job["status"] }) {
+  return (
+    <small className={`status ${status}`}>
+      {status === "succeeded" ? <Check size={14} /> : status === "running" ? <LoaderCircle className="spin" size={14} /> : null}
+      {statusLabel(status)}
+    </small>
+  );
+}
+
+function statusLabel(status: Job["status"]) {
   const map = {
     queued: "排队中",
     running: "生成中",
     succeeded: "已完成",
     failed: "失败"
   };
-  return (
-    <small className={`status ${status}`}>
-      {status === "succeeded" ? <Check size={14} /> : status === "running" ? <LoaderCircle className="spin" size={14} /> : null}
-      {map[status]}
-    </small>
-  );
+  return map[status];
 }

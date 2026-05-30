@@ -558,8 +558,17 @@ a {
 .recent-item {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 14px;
   padding: 12px 14px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent-item:hover {
+  border-color: rgba(19, 229, 242, 0.35);
+  background: rgba(19, 229, 242, 0.07);
 }
 
 .recent-item span {
