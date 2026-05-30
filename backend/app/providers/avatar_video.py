@@ -63,7 +63,7 @@ class LocalMockAvatarVideoProvider(AvatarVideoProvider):
         width, height = _video_size(job.aspect_ratio)
         duration = estimate_duration(job.script)
         font = _font_path()
-        filter_graph = _filter_graph(font, title_file, meta_file, subtitle_file)
+        filter_graph = _filter_graph(avatar.id, font, title_file, meta_file, subtitle_file)
 
         command = [
             "ffmpeg",
@@ -127,16 +127,25 @@ def _drawtext(font: str, text_file: Path, size: int, color: str, x: str, y: str)
     )
 
 
-def _filter_graph(font: str, title_file: Path, meta_file: Path, subtitle_file: Path) -> str:
+def _filter_graph(
+    avatar_id: str,
+    font: str,
+    title_file: Path,
+    meta_file: Path,
+    subtitle_file: Path,
+) -> str:
+    visual = _avatar_visual(avatar_id)
     filters = [
         "format=yuv420p",
-        "drawbox=x=0:y=0:w=iw:h=ih:color=0x0b0d1f@1:t=fill",
-        "drawbox=x=78:y=120:w=924:h=1500:color=0x15182c@0.92:t=fill",
-        "drawbox=x=108:y=180:w=864:h=520:color=0x20254a@0.82:t=fill",
-        "drawbox=x=390:y=290:w=300:h=300:color=0x7c48ff@0.55:t=fill",
-        "drawbox=x=435:y=335:w=210:h=210:color=0x11d9ff@0.35:t=fill",
-        "drawbox=x=160:y=1140:w=760:h=220:color=0x262947@0.88:t=fill",
-        "drawbox=x=180:y=1160:w=720:h=22:color=0x13e5f2@0.95:t=fill",
+        f"drawbox=x=0:y=0:w=iw:h=ih:color={visual['background']}@1:t=fill",
+        f"drawbox=x=78:y=120:w=924:h=1500:color={visual['stage']}@0.92:t=fill",
+        f"drawbox=x=108:y=180:w=864:h=520:color={visual['screen']}@0.82:t=fill",
+        f"drawbox=x={visual['portrait_x']}:y=290:w=300:h=300:color={visual['primary']}@0.55:t=fill",
+        f"drawbox=x={visual['core_x']}:y=335:w=210:h=210:color={visual['secondary']}@0.35:t=fill",
+        f"drawbox=x={visual['desk_x']}:y=705:w=500:h=64:color={visual['accent']}@0.7:t=fill",
+        f"drawbox=x=160:y=1140:w=760:h=220:color={visual['caption']}@0.88:t=fill",
+        f"drawbox=x=180:y=1160:w=720:h=22:color={visual['accent']}@0.95:t=fill",
+        f"drawbox=x={visual['badge_x']}:y=1420:w=170:h=170:color={visual['primary']}@0.28:t=fill",
     ]
     if _has_drawtext():
         filters.extend(
@@ -147,6 +156,51 @@ def _filter_graph(font: str, title_file: Path, meta_file: Path, subtitle_file: P
             ]
         )
     return ",".join(filters)
+
+
+def _avatar_visual(avatar_id: str) -> dict:
+    visuals = {
+        "avatar-studio-female": {
+            "background": "0x0b0d1f",
+            "stage": "0x15182c",
+            "screen": "0x20254a",
+            "primary": "0x7c48ff",
+            "secondary": "0x11d9ff",
+            "accent": "0x13e5f2",
+            "caption": "0x262947",
+            "portrait_x": 390,
+            "core_x": 435,
+            "desk_x": 290,
+            "badge_x": 455,
+        },
+        "avatar-tech-male": {
+            "background": "0x06151a",
+            "stage": "0x10262d",
+            "screen": "0x183c45",
+            "primary": "0x12d8a7",
+            "secondary": "0xffd166",
+            "accent": "0x6ee7b7",
+            "caption": "0x14343b",
+            "portrait_x": 250,
+            "core_x": 295,
+            "desk_x": 160,
+            "badge_x": 145,
+        },
+        "avatar-brand-assistant": {
+            "background": "0x1a1021",
+            "stage": "0x2a1935",
+            "screen": "0x482255",
+            "primary": "0xff6f91",
+            "secondary": "0xffc857",
+            "accent": "0xff8fab",
+            "caption": "0x3b2548",
+            "portrait_x": 530,
+            "core_x": 575,
+            "desk_x": 420,
+            "badge_x": 765,
+        },
+    }
+    return visuals.get(avatar_id, visuals["avatar-studio-female"])
 
 
 def _has_drawtext() -> bool:

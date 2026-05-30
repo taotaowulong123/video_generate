@@ -20,16 +20,9 @@ class LocalMockTTSProvider(TTSProvider):
         audio_path = output_dir / "voice.aiff"
 
         if shutil.which("say"):
-            voice_hint = _mac_voice_hint(voice.id)
-            command = ["say", "-o", str(audio_path)]
-            if voice_hint:
-                command.extend(["-v", voice_hint])
-            command.append(job.script[:1200])
-            try:
-                subprocess.run(command, check=True, timeout=120)
-                return audio_path
-            except (subprocess.SubprocessError, OSError):
-                pass
+            for voice_hint in _mac_voice_candidates(voice.id):
+                if _run_say(job.script, audio_path, voice_hint):
+                    return audio_path
 
         fallback_path = output_dir / "voice.wav"
         duration = estimate_duration(job.script)
@@ -58,9 +51,26 @@ def estimate_duration(script: str) -> int:
     return max(8, min(90, int(length / 5) + 4))
 
 
-def _mac_voice_hint(voice_id: str) -> str:
-    if "female" in voice_id:
-        return "Tingting"
-    if "male" in voice_id:
-        return "Sin-ji"
-    return ""
+def _mac_voice_candidates(voice_id: str) -> list:
+    voice_map = {
+        "voice-news-female": ["Tingting"],
+        "voice-host-male": ["Sinji", "Tingting"],
+        "voice-energy-female": ["Meijia", "Tingting"],
+    }
+    return voice_map.get(voice_id, ["Tingting"])
+
+
+def _run_say(script: str, audio_path: Path, voice_hint: str) -> bool:
+    command = ["say", "-o", str(audio_path), "-v", voice_hint, script[:1200]]
+    try:
+        subprocess.run(command, check=True, timeout=120)
+    except (subprocess.SubprocessError, OSError):
+        return False
+    return _valid_audio_file(audio_path)
+
+
+def _valid_audio_file(audio_path: Path) -> bool:
+    try:
+        return audio_path.exists() and audio_path.stat().st_size > 8_000
+    except OSError:
+        return False

@@ -16,8 +16,8 @@ DB_FILE = STORAGE_DIR / "db.json"
 
 PRESET_VOICES = [
     Voice(id="voice-news-female", name="新闻女声", style="清晰、稳重、适合资讯解说"),
-    Voice(id="voice-host-male", name="主持男声", style="厚实、自然、适合知识口播"),
-    Voice(id="voice-energy-female", name="活力女声", style="明亮、节奏快、适合短视频"),
+    Voice(id="voice-host-male", name="主持声线", style="本地 mock 使用粤语 Sinji 占位，真实男声需接 TTS 服务"),
+    Voice(id="voice-energy-female", name="活力台式女声", style="明亮、节奏快、适合短视频"),
 ]
 
 PRESET_AVATARS = [
