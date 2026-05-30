@@ -108,4 +108,37 @@ def get_job(job_id: str) -> Optional[Job]:
 def list_jobs() -> List[Job]:
     data = _read_db()
     jobs = [Job(**item) for item in data.get("jobs", {}).values()]
-    return sorted(jobs, key=lambda item: item.created_at, reverse=True)
+    existing_jobs = [job for job in jobs if _job_has_existing_outputs(job)]
+    return sorted(existing_jobs, key=lambda item: item.created_at, reverse=True)
+
+
+def reconcile_jobs() -> Dict[str, int]:
+    data = _read_db()
+    jobs = data.get("jobs", {})
+    kept = {}
+    removed = 0
+    for job_id, payload in jobs.items():
+        job = Job(**payload)
+        if _job_has_existing_outputs(job):
+            kept[job_id] = payload
+        else:
+            removed += 1
+    data["jobs"] = kept
+    _write_db(data)
+    return {"kept": len(kept), "removed": removed}
+
+
+def _job_has_existing_outputs(job: Job) -> bool:
+    if job.status != "succeeded":
+        return False
+    if not job.video_url:
+        return False
+    return _media_url_exists(job.video_url)
+
+
+def _media_url_exists(url: str) -> bool:
+    prefix = "/media/"
+    if not url.startswith(prefix):
+        return False
+    path = MEDIA_DIR / url.removeprefix(prefix)
+    return path.exists()

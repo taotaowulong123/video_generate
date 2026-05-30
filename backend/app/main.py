@@ -80,3 +80,8 @@ def job_detail(job_id: str):
     if job is None:
         raise HTTPException(status_code=404, detail="任务不存在")
     return job
+
+
+@app.post("/api/admin/storage/reconcile")
+def reconcile_storage():
+    return store.reconcile_jobs()
